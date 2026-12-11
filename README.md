@@ -2,10 +2,10 @@
   <img src="logo.png" alt="AI PCB Generator Logo" width="380"/>
 </p>
 
-<h1 align="center">🚀 AI PCB Generator</h1>
+<h1 align="center">🚀 CircuitCraft-AI</h1>
 
 <p align="center">
-  <strong>The world's first fully AI-powered, open-source PCB design suite.</strong><br/>
+  <strong>LLM-Driven PCB Synthesis Framework</strong><br/>
   From natural language to production-ready PCBs — in minutes, not weeks.
 </p>
 
