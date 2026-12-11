@@ -15,7 +15,7 @@ from src.gui.theme import tc
 class AIWorker(QThread):
     """Background thread for AI circuit generation."""
 
-    finished = Signal(object, object)   # CircuitSpec, validation warnings
+    finished = Signal(object, object, object)  # CircuitSpec, validation warnings, token usage
     error = Signal(str)         # Error message
     progress = Signal(str)      # Status text
 
@@ -36,7 +36,7 @@ class AIWorker(QThread):
             self.progress.emit(tr("progress_validating"))
             validated, warnings = validate_circuit(spec)
 
-            self.finished.emit(validated, warnings)
+            self.finished.emit(validated, warnings, client.last_usage)
         except AIClientError as e:
             self.error.emit(str(e))
         except Exception as e:
@@ -48,6 +48,7 @@ class InputPanel(QWidget):
 
     circuit_generated = Signal(object)   # Emits CircuitSpec
     status_message = Signal(str)
+    token_usage = Signal(object)         # Emits response token usage metadata
 
     # Template keys map to i18n keys
     _TEMPLATE_KEYS = [
@@ -155,7 +156,7 @@ class InputPanel(QWidget):
         self._worker.progress.connect(self._on_progress)
         self._worker.start()
 
-    def _on_finished(self, spec, warnings):
+    def _on_finished(self, spec, warnings, usage):
         self._set_busy(False)
         self._status_label.setText(
             tr("success_circuit", name=spec.name,
@@ -191,6 +192,7 @@ class InputPanel(QWidget):
             self.status_message.emit(tr("status_circuit_created", name=spec.name))
 
         self.circuit_generated.emit(spec)
+        self.token_usage.emit(usage)
 
     def _on_error(self, msg: str):
         self._set_busy(False)

@@ -43,7 +43,6 @@ class AppSettings(BaseSettings):
     log_file: str = Field(default="logs/ai_pcb.log")
 
     # --- UI ---
-    language: str = Field(default="tr", description="UI language: tr or en")
     theme: str = Field(default="dark", description="UI theme: dark or light")
 
     model_config = {

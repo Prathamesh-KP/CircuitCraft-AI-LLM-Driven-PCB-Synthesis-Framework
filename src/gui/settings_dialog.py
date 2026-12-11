@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 
 from src.config import get_settings, ROOT_DIR
-from src.gui.i18n import tr, Translator
+from src.gui.i18n import tr
 from src.gui.theme import DARK_THEME, LIGHT_THEME, ThemeManager
 from src.vendor import get_tool_status
 from src.utils.env_file import merge_env_values
@@ -26,7 +26,9 @@ class SettingsDialog(QDialog):
     _PROVIDERS = [
         ("OpenAI",          "",                                    ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo", "o1", "o1-mini"]),
         ("Ollama (Local)",   "http://localhost:11434/v1",            ["llama3.1", "llama3.2", "qwen2.5", "mistral", "deepseek-r1", "gemma2", "codellama"]),
-        ("Groq",            "https://api.groq.com/openai/v1",      ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"]),
+        # Groq's Llama 3.1/3.3 developer models were retired in August 2026.
+        # These current models support Groq's OpenAI-compatible JSON mode.
+        ("Groq",            "https://api.groq.com/openai/v1",      ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]),
         ("OpenRouter",      "https://openrouter.ai/api/v1",        ["openai/gpt-4o", "anthropic/claude-3.5-sonnet", "meta-llama/llama-3.1-70b-instruct", "google/gemini-pro"]),
         ("Together AI",     "https://api.together.xyz/v1",         ["meta-llama/Llama-3.3-70B-Instruct-Turbo", "mistralai/Mixtral-8x7B-Instruct-v0.1", "Qwen/Qwen2.5-72B-Instruct-Turbo"]),
         ("LM Studio (Local)", "http://localhost:1234/v1",           ["local-model"]),
@@ -40,7 +42,6 @@ class SettingsDialog(QDialog):
         self._setup_ui()
         self._load_current()
         self._retranslate()
-        Translator.instance().language_changed.connect(self._retranslate)
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
@@ -142,11 +143,6 @@ class SettingsDialog(QDialog):
         self._ui_group = QGroupBox()
         ui_form = QFormLayout(self._ui_group)
 
-        self._lang_combo = QComboBox()
-        self._lang_combo.addItems(["Türkçe", "English"])
-        self._lbl_lang = QLabel()
-        ui_form.addRow(self._lbl_lang, self._lang_combo)
-
         self._theme_combo = QComboBox()
         self._lbl_theme = QLabel()
         ui_form.addRow(self._lbl_theme, self._theme_combo)
@@ -205,7 +201,6 @@ class SettingsDialog(QDialog):
         self._fr_path.setText(settings.freerouting_jar)
         self._ngspice_path.setText(settings.ngspice_path)
         self._update_tool_status()
-        self._lang_combo.setCurrentIndex(0 if settings.language == "tr" else 1)
         self._theme_combo.setCurrentIndex(0 if settings.theme == "dark" else 1)
 
     def _on_provider_changed(self, index: int):
@@ -253,7 +248,6 @@ class SettingsDialog(QDialog):
         self._ngspice_path.setPlaceholderText(tr("placeholder_ngspice"))
         self._update_tool_status()
         self._ui_group.setTitle(tr("group_ui"))
-        self._lbl_lang.setText(tr("label_language"))
         self._lbl_theme.setText(tr("label_theme"))
         self._theme_combo.clear()
         self._theme_combo.addItems([tr("theme_dark"), tr("theme_light")])
@@ -287,7 +281,6 @@ class SettingsDialog(QDialog):
         kicad_3d = self._kicad_3d_path.text().strip()
         fr = self._fr_path.text().strip()
         ngspice = self._ngspice_path.text().strip()
-        lang = "tr" if self._lang_combo.currentIndex() == 0 else "en"
         theme = "dark" if self._theme_combo.currentIndex() == 0 else "light"
 
         updates: dict[str, str | None] = {
@@ -299,7 +292,6 @@ class SettingsDialog(QDialog):
             "KICAD_3DMODELS_PATH": kicad_3d or None,
             "FREEROUTING_JAR": fr or None,
             "NGSPICE_PATH": ngspice or None,
-            "LANGUAGE": lang,
             "THEME": theme,
             "LOG_LEVEL": "INFO",
         }
@@ -312,7 +304,6 @@ class SettingsDialog(QDialog):
             "KICAD_3DMODELS_PATH",
             "FREEROUTING_JAR",
             "NGSPICE_PATH",
-            "LANGUAGE",
             "THEME",
             "LOG_LEVEL",
         ]
@@ -332,9 +323,6 @@ class SettingsDialog(QDialog):
             else:
                 app.setStyleSheet(LIGHT_THEME)
         ThemeManager.instance().set_dark(theme == "dark")
-
-        # Apply language immediately
-        Translator.instance().set_language(lang)
 
         log.info("Settings saved to %s", env_path)
         QMessageBox.information(self, tr("dialog_saved"), tr("success_settings_saved"))

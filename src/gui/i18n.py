@@ -1,11 +1,11 @@
-"""Internationalization — simple key-based translation system."""
+"""English UI message catalog."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QObject, Signal
 
 _TRANSLATIONS: dict[str, dict[str, str]] = {
-    "tr": {
+    "legacy_tr": {
         # ── App / Main Window ──
         "app_title": "AI PCB Generator",
         "menu_file": "Dosya",
@@ -586,7 +586,7 @@ _TRANSLATIONS['en'].update({
     'color_black': 'Black', 'color_white': 'White', 'color_purple': 'Purple',
     'dock_design': 'Circuit design', 'dock_palette': 'Component library', 'dock_bom': 'Components',
 })
-_TRANSLATIONS['tr'].update({
+_TRANSLATIONS['legacy_tr'].update({
     'view3d_iso': 'İzometrik', 'view3d_top': 'Üst', 'view3d_bottom': 'Alt',
     'view3d_fit': 'Sığdır', 'view3d_layers': 'Görünürlük', 'view3d_components': 'Bileşenler',
     'view3d_traces': 'Bakır yollar', 'view3d_silk': 'Referanslar',
@@ -609,7 +609,7 @@ for _language in _TRANSLATIONS.values():
 
 
 class Translator(QObject):
-    """Singleton translator with live language switching."""
+    """Singleton provider for the application's English UI strings."""
 
     language_changed = Signal()
 
@@ -617,7 +617,7 @@ class Translator(QObject):
 
     def __init__(self):
         super().__init__()
-        self._lang = "tr"
+        self._lang = "en"
 
     @classmethod
     def instance(cls) -> Translator:
@@ -629,19 +629,9 @@ class Translator(QObject):
     def language(self) -> str:
         return self._lang
 
-    def set_language(self, lang: str) -> None:
-        lang = lang.lower()
-        if lang not in _TRANSLATIONS:
-            lang = "tr"
-        if lang != self._lang:
-            self._lang = lang
-            self.language_changed.emit()
-
     def t(self, key: str, **kwargs: object) -> str:
         """Translate a key, optionally formatting with kwargs."""
-        text = _TRANSLATIONS.get(self._lang, {}).get(key)
-        if text is None:
-            text = _TRANSLATIONS["tr"].get(key, key)
+        text = _TRANSLATIONS["en"].get(key, key)
         if kwargs:
             text = text.format(**kwargs)
         return text

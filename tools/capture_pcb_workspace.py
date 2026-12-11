@@ -20,7 +20,6 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from src.ai.schemas import CircuitSpec
-from src.gui.i18n import Translator
 from src.gui.main_window import MainWindow
 from src.gui.theme import DARK_THEME, LIGHT_THEME, ThemeManager
 from src.gui.view3d import View3D
@@ -67,7 +66,6 @@ def capture():
     out = ROOT / "assets/screenshots"
     out.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication([])
-    Translator.instance().set_language("en")
     app.setStyleSheet(DARK_THEME)
     specs = {
         name: CircuitSpec.model_validate(
@@ -133,9 +131,8 @@ def capture():
     window.grab().save(str(out / "workspace-dark.png"))
     ThemeManager.instance().set_dark(False)
     app.setStyleSheet(LIGHT_THEME)
-    Translator.instance().set_language("tr")
     QTest.qWait(200)
-    window.grab().save(str(out / "workspace-light-tr.png"))
+    window.grab().save(str(out / "workspace-light.png"))
     for dock in window._docks.values():
         dock.hide()
     window.resize(960, 640)

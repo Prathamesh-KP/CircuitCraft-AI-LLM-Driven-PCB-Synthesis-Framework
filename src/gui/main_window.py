@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QMainWindow, QSplitter, QTabWidget, QMenuBar,
     QStatusBar, QToolBar, QFileDialog, QMessageBox,
-    QWidget, QVBoxLayout, QDockWidget,
+    QWidget, QVBoxLayout, QDockWidget, QLabel,
 )
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QAction, QKeySequence
@@ -25,6 +25,7 @@ from src.gui.component_panel import ComponentPanel
 from src.gui.component_palette import ComponentPalette
 from src.gui.ai_copilot import AICoPilotPanel
 from src.gui.design_review import DesignReviewPanel
+from src.gui.stock_view import StockView
 from src.gui.export_dialog import ExportDialog
 from src.gui.manufacturing_dialog import ManufacturingDialog
 from src.gui.settings_dialog import SettingsDialog
@@ -33,6 +34,7 @@ from src.gui.icons import workspace_icon
 from src.gui.theme import ThemeManager
 from src.utils.file_io import save_project, load_project
 from src.utils.logger import get_logger
+from src.config import get_settings
 
 log = get_logger("gui.main_window")
 
@@ -187,6 +189,7 @@ class MainWindow(QMainWindow):
         self._input_panel = InputPanel()
         self._input_panel.circuit_generated.connect(self._on_circuit_generated)
         self._input_panel.status_message.connect(self._set_status)
+        self._input_panel.token_usage.connect(self._update_token_budget)
         self._component_palette = ComponentPalette()
         self._component_panel = ComponentPanel()
         self._docks = {}
@@ -233,6 +236,9 @@ class MainWindow(QMainWindow):
         self._act_redo.triggered.connect(self._schematic_view.undo_stack.redo)
         self._act_delete.triggered.connect(self._schematic_view.delete_selected)
 
+        self._stock_view = StockView()
+        self._tab_widget.addTab(self._stock_view, "")
+
         self._pcb_view = PCBView()
         self._tab_widget.addTab(self._pcb_view, "")
 
@@ -255,6 +261,30 @@ class MainWindow(QMainWindow):
     def _setup_statusbar(self):
         self._statusbar = QStatusBar()
         self.setStatusBar(self._statusbar)
+        settings = get_settings()
+        is_groq = "api.groq.com" in settings.openai_base_url.lower()
+        self._token_limit = min(settings.openai_max_tokens, 4096) if is_groq else settings.openai_max_tokens
+        self._token_budget_label = QLabel(
+            f"Output tokens: {self._token_limit:,} remaining"
+        )
+        self._token_budget_label.setStyleSheet("padding: 0 8px;")
+        self._statusbar.addPermanentWidget(self._token_budget_label)
+
+    def _update_token_budget(self, usage: object):
+        """Show response-based remaining output-token budget in the status bar."""
+        if not isinstance(usage, dict):
+            return
+        limit = int(usage.get("completion_limit", self._token_limit))
+        used = int(usage.get("completion_tokens", 0))
+        remaining = max(0, limit - used)
+        model = str(usage.get("model", "model"))
+        self._token_budget_label.setText(
+            f"Output tokens: {remaining:,} remaining / {limit:,} · {model}"
+        )
+        self._token_budget_label.setToolTip(
+            "Estimated remaining output tokens for the last request. "
+            "Provider account balance and rate limits are separate."
+        )
 
     # ==================================================================
     # Pipeline
@@ -268,6 +298,7 @@ class MainWindow(QMainWindow):
         # Update all views
         self._schematic_view.load_circuit(spec)
         self._component_panel.load_circuit(spec)
+        self._stock_view.load_circuit(spec)
 
         # Generate board and show PCB
         gen = PCBGenerator(spec)
@@ -306,6 +337,7 @@ class MainWindow(QMainWindow):
 
         # Update downstream views
         self._component_panel.load_circuit(spec)
+        self._stock_view.load_circuit(spec)
         self._copilot.run_erc(spec)
 
         # Regenerate PCB if we have enough data
@@ -331,9 +363,9 @@ class MainWindow(QMainWindow):
         idx = self._tab_widget.currentIndex()
         if idx == 0:
             self._schematic_view.scale(factor, factor)
-        elif idx == 1:
-            self._pcb_view._view.scale(factor, factor)
         elif idx == 2:
+            self._pcb_view._view.scale(factor, factor)
+        elif idx == 3:
             self._view_3d.zoom(factor)
 
     # ==================================================================
@@ -445,10 +477,11 @@ class MainWindow(QMainWindow):
         for key, dock in self._docks.items():
             dock.setWindowTitle(tr('dock_'+key))
         self._tab_widget.setTabText(0, tr("tab_schematic"))
-        self._tab_widget.setTabText(1, tr("tab_pcb_layout"))
-        self._tab_widget.setTabText(2, tr("tab_3d_view"))
-        self._tab_widget.setTabText(3, tr("tab_simulation"))
-        self._tab_widget.setTabText(4, tr("tab_design_review"))
+        self._tab_widget.setTabText(1, "Live Component Stock")
+        self._tab_widget.setTabText(2, tr("tab_pcb_layout"))
+        self._tab_widget.setTabText(3, tr("tab_3d_view"))
+        self._tab_widget.setTabText(4, tr("tab_simulation"))
+        self._tab_widget.setTabText(5, tr("tab_design_review"))
         self._copilot.retranslate()
         self._design_review.retranslate()
         self._component_palette.retranslate()

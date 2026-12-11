@@ -5,7 +5,7 @@ import pytest
 from PySide6.QtCore import QPointF
 
 from src.gui.gl_pcb_view import Camera
-from src.gui.i18n import Translator, tr
+from src.gui.i18n import tr
 from src.gui.view3d import View3D
 from src.pcb.generator import Board, BoardOutline
 
@@ -54,14 +54,8 @@ def test_fallback_load_toggle_translate_and_clear(qtbot):
     assert not view._fallback._show_components
     view._camera_action("bottom")
     assert view._fallback._rot_x == -90
-    original = Translator.instance().language
-    try:
-        for lang in ("en", "tr"):
-            Translator.instance().set_language(lang)
-            assert view._buttons["top"].text() == tr("view3d_top")
-            assert view._status.text().startswith(tr("view3d_fallback"))
-    finally:
-        Translator.instance().set_language(original)
+    assert view._buttons["top"].text() == tr("view3d_top")
+    assert view._status.text().startswith(tr("view3d_fallback"))
     view.clear_board()
     assert view._fallback._board is None
 

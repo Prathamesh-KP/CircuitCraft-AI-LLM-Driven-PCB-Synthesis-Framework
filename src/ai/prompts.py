@@ -63,6 +63,15 @@ Use one of: input, output, power_in, power_out, passive, bidirectional.
 Return ONLY the JSON object. No markdown fences, no extra text.
 """
 
+# Used with providers whose token limits are too small for the few-shot
+# examples. It makes the otherwise implicit Pydantic field names explicit.
+COMPACT_JSON_CONTRACT = """
+Required top-level JSON shape:
+{"name":"string","description":"string","components":[{"ref":"R1","value":"string","category":"resistor","package":"string","pins":[{"number":"1","name":"string","electrical_type":"passive"}]}],"nets":[{"name":"NET","connections":[{"ref":"R1","pin":"1"},{"ref":"J1","pin":"1"}]}],"board":{"width_mm":50,"height_mm":50,"layers":2,"thickness_mm":1.6,"shape":"rectangular"},"constraints":{"trace_width_mm":0.25,"clearance_mm":0.2,"via_diameter_mm":0.8,"via_drill_mm":0.4,"min_trace_width_mm":0.15,"min_clearance_mm":0.15,"copper_weight_oz":1,"impedance_controlled":false}}
+Use these exact field names. Include every required top-level field, at least two
+connections per net, and valid component category values. Return JSON only.
+"""
+
 # ---------------------------------------------------------------------------
 # Few-shot examples (user/assistant pairs)
 # ---------------------------------------------------------------------------
@@ -190,11 +199,23 @@ FEW_SHOT_EXAMPLES = [
 # Helper: build full message list
 # ---------------------------------------------------------------------------
 
-def build_messages(user_prompt: str) -> list[dict[str, str]]:
-    """Construct the full message history for the OpenAI API call."""
-    messages: list[dict[str, str]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-    ]
-    messages.extend(FEW_SHOT_EXAMPLES)
+def build_messages(
+    user_prompt: str,
+    *,
+    include_examples: bool = True,
+    compact_contract: bool = False,
+) -> list[dict[str, str]]:
+    """Construct the message history for a circuit-generation API call.
+
+    Few-shot examples improve output quality on providers with ample context and
+    token budgets. They may be omitted for constrained providers because the
+    system prompt already specifies the required JSON contract.
+    """
+    system_prompt = SYSTEM_PROMPT
+    if compact_contract:
+        system_prompt += "\n\n" + COMPACT_JSON_CONTRACT
+    messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+    if include_examples:
+        messages.extend(FEW_SHOT_EXAMPLES)
     messages.append({"role": "user", "content": user_prompt})
     return messages

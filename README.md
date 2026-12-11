@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <em>Describe your circuit in plain English or Turkish → AI generates the full schematic → auto-places components → routes traces → simulates the circuit → runs DFM analysis → exports Gerber files → orders from JLCPCB with one click.</em>
+  <em>Describe your circuit in plain English → AI generates the full schematic → auto-places components → routes traces → simulates the circuit → runs DFM analysis → exports Gerber files → orders from JLCPCB with one click.</em>
 </p>
 
 <p align="center">
@@ -127,8 +127,8 @@ orthographic top, bottom and isometric inspection views.
 
 The AI input, component library and BOM are independent dock panels: close them
 to enlarge the workspace and reopen them from **View**. Library and BOM panels
-share tabs by default. Both light/dark themes and live Turkish/English switching
-are supported; the toolbar uses theme-aware line icons.
+share tabs by default. Both light and dark themes are supported; the toolbar
+uses theme-aware line icons.
 
 | Before: software isometric renderer | After: depth-tested OpenGL renderer |
 | --- | --- |
@@ -167,10 +167,9 @@ All critical tools come **pre-bundled** — no separate installation needed:
 
 Run `python setup_vendor.py` to download vendor tools automatically.
 
-### 🌐 Multi-Language & Theming
-- Full **Turkish** and **English** UI
+### 🎨 Theming
+- Full **English** UI
 - **Dark** and **Light** themes
-- Live language switching — no restart needed
 
 ---
 
@@ -354,7 +353,7 @@ AI-PCB-Generator/
 │   │   ├── component_palette.py    # Drag & Drop component palette
 │   │   ├── export_dialog.py        # Multi-format export dialog
 │   │   ├── settings_dialog.py      # Settings + tool status
-│   │   ├── i18n.py                 # Turkish/English translations
+│   │   ├── i18n.py                 # English UI message catalog
 │   │   └── theme.py                # Dark/Light theme engine
 │   ├── models/
 │   │   ├── model_registry.py       # KiCad 3D model mapping
